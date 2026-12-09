@@ -24,17 +24,23 @@ Future<void> main() async {
 
   // Push handlers (CA13, D9): foreground + opened-app pushes navigate
   // the live router. Firebase init is best-effort — without a Firebase
-  // config the app simply receives no push, never crashes.
+  // config the app simply receives no push, never crashes. The whole
+  // wiring is inside try/catch: NO exception may reach runApp()
+  // (NRA-6112 round 5 — the synchronous read of the push provider was
+  // the startup crash).
   final router = container.read(appRouterProvider);
-  unawaited(
-    container.read(pushServiceProvider).init(
-      onDeepLink: (link) => router.go(switch (link) {
-        SessionDeepLink(sessionId: final id) => '/sessions/$id',
-        SessionListDeepLink() => '/sessions',
-      }),
-      gateway: container.read(gatewayClientProvider),
-    ),
-  );
+  try {
+    await container.read(pushServiceProvider).init(
+          onDeepLink: (link) => router.go(switch (link) {
+            SessionDeepLink(sessionId: final id) => '/sessions/$id',
+            SessionListDeepLink() => '/sessions',
+          }),
+          gateway: container.read(gatewayClientProvider),
+        );
+  } catch (_) {
+    // No Firebase / no permission / platform channel missing: the app
+    // boots without push.
+  }
 
   runApp(
     UncontrolledProviderScope(

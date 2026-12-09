@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -13,7 +14,14 @@ import '../core/gateway_client.dart';
 class PushService {
   PushService(this._messaging);
 
-  final FirebaseMessaging _messaging;
+  /// Lazy constructor: holds no Firebase reference until [init] proves
+  /// Firebase is initialized (NRA-6112 round 5). [init] is a no-op when
+  /// `Firebase.apps` is empty.
+  PushService._lazy();
+
+  FirebaseMessaging? _messaging;
+
+  bool _initialized = false;
 
   /// Registers the device and wires the message handlers (CA13, D9).
   ///
@@ -24,8 +32,15 @@ class PushService {
     required void Function(DeepLink link) onDeepLink,
     GatewayClient? gateway,
   }) async {
-    await _messaging.requestPermission();
-    final token = await _messaging.getToken();
+    // GUARD (NRA-6112 round 5): no Firebase app -> no push, never a
+    // crash. The app boots and works without FCM.
+    if (Firebase.apps.isEmpty) return;
+    _messaging ??= FirebaseMessaging.instance;
+    if (_initialized) return;
+    _initialized = true;
+
+    await _messaging!.requestPermission();
+    final token = await _messaging!.getToken();
     if (token != null && gateway != null) {
       // POST /app/devices is a declared contract (D9).
       try {
@@ -47,7 +62,7 @@ class PushService {
     });
 
     // Cold start: the app was closed and the push opened a session (CA13).
-    final initial = await _messaging.getInitialMessage();
+    final initial = await _messaging!.getInitialMessage();
     if (initial != null) {
       final link = _resolveDeepLink(initial);
       if (link != null) onDeepLink(link);
@@ -63,9 +78,22 @@ class PushService {
   }
 }
 
-/// The push service. FCM requires native initialization; on platforms
-/// without Firebase (or when init fails) the app simply receives no push
-/// — never a crash.
+/// The push service, LAZY and GUARDED (NRA-6112 round 5).
+///
+/// `FirebaseMessaging.instance` throws `[core/no-app]` when no Firebase
+/// app is initialized, and this repo never calls `Firebase.initializeApp()`
+/// (the client's Firebase project arrives with the deployment). Reading
+/// the instance eagerly — before `runApp` — crashed every device.
+///
+/// The service therefore holds NO Firebase reference until [init] proves
+/// Firebase is usable: [initPush] checks `Firebase.apps` first and wires
+/// the handlers only then. Without Firebase the app simply receives no
+/// push — never a crash.
 final pushServiceProvider = Provider<PushService>((ref) {
-  return PushService(FirebaseMessaging.instance);
+  return PushService._lazy();
 });
+
+extension PushServiceLazy on PushService {
+  /// Whether FCM can be used right now (an app is initialized).
+  bool get firebaseAvailable => Firebase.apps.isNotEmpty;
+}
