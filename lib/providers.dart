@@ -5,8 +5,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'core/gateway_client.dart';
 import 'data/odoo_auth.dart';
 import 'data/token_store.dart';
+import 'features/artifacts/artifact_list_controller.dart';
 import 'features/chat/chat_controller.dart';
+import 'features/jobs/job_list_controller.dart';
 import 'features/onboarding/onboarding_controller.dart';
+import 'features/sessions/session_list_controller.dart';
+
+/// The single wiring point of the app (NRA-6112 review: screens must
+/// watch these providers, never re-declare stubs inside feature files).
 
 /// Secure storage backed by the platform Keystore/Keychain (D2).
 final secureStoreProvider = Provider<SecureStore>((ref) {
@@ -86,10 +92,36 @@ final gatewayClientProvider = Provider<GatewayClient>((ref) {
   );
 });
 
-/// The Odoo auth client (D2 step 1).
+/// The Odoo auth client, rebuilt with the URL the user typed during
+/// onboarding (D2 step 1).
 final odooAuthProvider = Provider<OdooAuth>((ref) {
-  return OdooAuth(odooUrl: '');
+  final url = ref.watch(onboardingUrlProvider);
+  return OdooAuth(odooUrl: url);
 });
+
+/// The Odoo URL typed in the onboarding form (kept so the auth provider
+/// and the embedded webview see the same value).
+final onboardingUrlProvider = StateProvider<String>((ref) => '');
+
+/// Session list controller, wired to the gateway client.
+final sessionListControllerProvider =
+    StateNotifierProvider<SessionListController, SessionListState>(
+  (ref) => SessionListController(ref.watch(gatewayClientProvider)),
+);
+
+/// Artifact list controller factory (one per session).
+final artifactListControllerProvider = StateNotifierProvider.family<
+    ArtifactListController, ArtifactListState, String>(
+  (ref, sessionId) =>
+      ArtifactListController(ref.watch(gatewayClientProvider), sessionId),
+);
+
+/// Job list controller factory (one per session).
+final jobListControllerProvider =
+    StateNotifierProvider.family<JobListController, JobListState, String>(
+  (ref, sessionId) =>
+      JobListController(ref.watch(gatewayClientProvider), sessionId),
+);
 
 /// Onboarding controller, wired with the real dependencies (D2).
 final onboardingControllerProvider =

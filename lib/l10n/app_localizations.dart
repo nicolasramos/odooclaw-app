@@ -11,7 +11,7 @@ import 'app_localizations_es.dart';
 // ignore_for_file: type=lint
 
 /// Callers can lookup localized strings with an instance of AppLocalizations
-/// returned by `AppLocalizations.of(context)!`.
+/// returned by `AppLocalizations.of(context)`.
 ///
 /// Applications need to include `AppLocalizations.delegate()` in their app's
 /// `localizationDelegates` list, and the locales they support in the app's
@@ -265,6 +265,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incomplete response'**
   String get incompleteResponse;
+
+  /// No description provided for @onboardingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Odoo URL and credentials. The app talks to your gateway with no extra configuration.'**
+  String get onboardingIntro;
+
+  /// No description provided for @urlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://my-odoo.example.com'**
+  String get urlHint;
+
+  /// No description provided for @dbHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty if your Odoo resolves the database by host'**
+  String get dbHelper;
+
+  /// No description provided for @urlRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the URL'**
+  String get urlRequired;
+
+  /// No description provided for @userRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the user'**
+  String get userRequired;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password'**
+  String get passwordRequired;
+
+  /// No description provided for @writeMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message…'**
+  String get writeMessageHint;
+
+  /// No description provided for @noSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get noSubject;
+
+  /// No description provided for @noSessionAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Session not available'**
+  String get noSessionAvailable;
+
+  /// No description provided for @artifactNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact not found'**
+  String get artifactNotFound;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
+
+  /// No description provided for @artifactLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Artifact'**
+  String get artifactLabel;
+
+  /// No description provided for @once.
+  ///
+  /// In en, this message translates to:
+  /// **'once'**
+  String get once;
+
+  /// No description provided for @every.
+  ///
+  /// In en, this message translates to:
+  /// **'every {ms} ms'**
+  String every(Object ms);
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'paused'**
+  String get paused;
+
+  /// No description provided for @jobNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get jobNameLabel;
+
+  /// No description provided for @jobMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get jobMessageLabel;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @voiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this device'**
+  String get voiceUnavailable;
+
+  /// No description provided for @attachmentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments are coming in a future release'**
+  String get attachmentUnavailable;
+
+  /// No description provided for @recordNotSupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is not supported in the viewer'**
+  String get recordNotSupported;
 }
 
 class _AppLocalizationsDelegate

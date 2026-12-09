@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models.dart';
+import '../../l10n/app_localizations.dart';
+import '../../providers.dart';
 import 'artifact_list_controller.dart';
 
 /// Artefactos de la sesión (spec §5.4): lista con metadatos y visor.
@@ -15,12 +17,12 @@ class ArtifactListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(artifactListControllerProvider(sessionId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Artefactos')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context)!.artifacts)),
       body: switch (state) {
         ArtifactListLoading() => const Center(child: CircularProgressIndicator()),
         ArtifactListError(:final message) => Center(child: Text(message)),
         ArtifactListLoaded(:final artifacts) => artifacts.isEmpty
-            ? const Center(child: Text('Sin artefactos'))
+            ? Center(child: Text(AppLocalizations.of(context)!.noArtifacts))
             : ListView.separated(
                 itemCount: artifacts.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),

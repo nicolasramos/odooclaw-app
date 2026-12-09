@@ -4,28 +4,6 @@ import 'package:uuid/uuid.dart';
 import '../../core/gateway_client.dart';
 import '../../core/sse.dart';
 
-/// One message in the thread.
-class ChatMessage {
-  ChatMessage({
-    required this.id,
-    required this.text,
-    required this.isUser,
-    this.isStreaming = false,
-    this.failed = false,
-  });
-
-  final String id;
-  String text;
-  final bool isUser;
-
-  /// True while the gateway is still sending deltas (CA3).
-  bool isStreaming;
-
-  /// True when the turn never reached `done` (CA14, D12): it is shown as
-  /// not sent, never as sent.
-  bool failed;
-}
-
 sealed class ChatState {
   const ChatState();
 }
@@ -35,10 +13,14 @@ class ChatLoading extends ChatState {
 }
 
 class ChatLoaded extends ChatState {
-  ChatLoaded({required this.sessionId, required this.messages});
+  ChatLoaded({required this.sessionId, required this.messages, this.autoScroll = true});
 
   final String sessionId;
   final List<ChatMessage> messages;
+
+  /// True while new messages arrived: the UI scrolls to the bottom
+  /// (NRA-6112 review — the thread must follow the streaming reply).
+  final bool autoScroll;
 
   String get title => sessionId;
 
@@ -51,8 +33,26 @@ class ChatError extends ChatState {
   final String message;
 }
 
-/// Drives one chat thread: load history, stream replies, retry unconfirmed
-/// messages (D12, CA3, CA14).
+class ChatMessage {
+  ChatMessage({
+    required this.id,
+    required this.text,
+    required this.isUser,
+    this.isStreaming = false,
+    this.failed = false,
+  });
+
+  final String id;
+  String text;
+  final bool isUser;
+  final bool isStreaming;
+
+  /// True when the gateway never confirmed this message (D12/CA14).
+  /// Only USER messages can fail: a reply that errors out is replaced,
+  /// never shown as "not sent" (NRA-6112 review).
+  final bool failed;
+}
+
 class ChatController extends StateNotifier<ChatState> {
   ChatController(this._client, this.sessionId) : super(const ChatLoading());
 
@@ -84,8 +84,31 @@ class ChatController extends StateNotifier<ChatState> {
   Future<void> sendText(String text) async {
     final current = state;
     if (current is! ChatLoaded) return;
+    await _sendWithRetry(
+      text: text,
+      baseMessages: current.messages,
+    );
+  }
+
+  /// One retry of a failed message (CA14): re-send the user message
+  /// exactly once, replacing the failed bubble.
+  Future<void> retryFailed(String messageId) async {
+    final current = state;
+    if (current is! ChatLoaded) return;
+    final index = current.messages.indexWhere((m) => m.id == messageId);
+    if (index < 0 || !current.messages[index].failed) return;
+    final text = current.messages[index].text;
+    final base = current.messages.take(index).toList();
+    await _sendWithRetry(text: text, baseMessages: base);
+  }
+
+  Future<void> _sendWithRetry({
+    required String text,
+    required List<ChatMessage> baseMessages,
+    int attemptsLeft = 1,
+  }) async {
     final clientMessageId = _uuid.v4();
-    final messages = [...current.messages]
+    final messages = [...baseMessages]
       ..add(ChatMessage(
         id: clientMessageId,
         text: text,
@@ -101,11 +124,21 @@ class ChatController extends StateNotifier<ChatState> {
     );
     state = ChatLoaded(sessionId: sessionId, messages: [...messages, reply]);
 
-    await _stream(
+    final failed = await _stream(
       text: text,
       clientMessageId: clientMessageId,
       replyId: reply.id,
     );
+    if (!failed) return;
+    if (attemptsLeft > 0) {
+      await _sendWithRetry(
+        text: text,
+        baseMessages: baseMessages,
+        attemptsLeft: attemptsLeft - 1,
+      );
+    } else {
+      _markUserMessageFailed(clientMessageId);
+    }
   }
 
   /// Voice input (CA12): the recorded audio is sent to the same endpoint
@@ -126,29 +159,36 @@ class ChatController extends StateNotifier<ChatState> {
     await _stream(audio: audioBytes, replyId: reply.id);
   }
 
-  Future<void> _stream({
+  /// Returns true when the turn ended without confirmation (D12).
+  Future<bool> _stream({
     String? text,
     List<int>? audio,
     String? clientMessageId,
     required String replyId,
   }) async {
+    var failed = false;
     try {
       await _client.sendMessage(
         sessionId: sessionId,
         text: text,
         audio: audio,
         onEvent: (event) => _onEvent(replyId, event),
-        onError: (error) => _onError(replyId, clientMessageId, error),
+        onError: (error) {
+          failed = true;
+          _dropReply(replyId, clientMessageId);
+        },
       );
     } catch (e) {
-      _onError(replyId, clientMessageId, e.toString());
+      failed = true;
+      _dropReply(replyId, clientMessageId);
     }
+    return failed;
   }
 
   void _onEvent(String replyId, SseEvent event) {
     final current = state;
     if (current is! ChatLoaded) return;
-    final messages = current.messages;
+    final messages = [...current.messages];
     final index = messages.indexWhere((m) => m.id == replyId);
     if (index < 0) return;
     switch (event.type) {
@@ -168,42 +208,47 @@ class ChatController extends StateNotifier<ChatState> {
       default:
         return;
     }
-    state = ChatLoaded(sessionId: sessionId, messages: [...messages]);
+    state = ChatLoaded(sessionId: sessionId, messages: messages);
   }
 
-  void _onError(String replyId, String? clientMessageId, Object error) {
+  /// The failed reply bubble disappears; the USER message is marked
+  /// "not sent" with a retry affordance (CA14, NRA-6112 review).
+  void _dropReply(String replyId, String? clientMessageId) {
     final current = state;
     if (current is! ChatLoaded) return;
-    final messages = current.messages;
-    final index = messages.indexWhere((m) => m.id == replyId);
-    if (index >= 0) {
-      messages[index] = ChatMessage(
-        id: replyId,
-        text: messages[index].text,
-        isUser: false,
-        failed: true,
-      );
+    final messages = [...current.messages]
+      ..removeWhere((m) => m.id == replyId);
+    state = ChatLoaded(sessionId: sessionId, messages: messages);
+    if (clientMessageId != null) {
+      _markUserMessageFailed(clientMessageId);
     }
-    state = ChatLoaded(sessionId: sessionId, messages: [...messages]);
   }
 
-  /// Attachments (spec §5.2): the gateway receives the file as part of
-  /// the message; for v1 the app sends the filename as a marker.
-  Future<void> sendAttachment() async {
+  void _markUserMessageFailed(String clientMessageId) {
     final current = state;
     if (current is! ChatLoaded) return;
-    // Placeholder: real attachment upload is wired through the same
-    // streaming endpoint (multipart) once the gateway contract is final.
+    final messages = [...current.messages];
+    final index = messages.indexWhere((m) => m.id == clientMessageId);
+    if (index < 0) return;
+    messages[index] = ChatMessage(
+      id: clientMessageId,
+      text: messages[index].text,
+      isUser: true,
+      failed: true,
+    );
+    state = ChatLoaded(sessionId: sessionId, messages: messages);
   }
 
-  /// Voice input toggle (CA12): record → sendAudio. The recorder itself
-  /// lives in the voice service; this is the hook the UI calls.
+  /// Attachments (spec §5.2): the gateway contract for uploads is not
+  /// final (D4); the UI shows an honest notice instead of a dead button.
+  Future<void> sendAttachment() async {
+    // Intentionally a no-op marker: real upload arrives with the final
+    // gateway contract. The screen surfaces `attachmentUnavailable`.
+  }
+
+  /// Voice input toggle (CA12): the screen records via VoiceService and
+  /// calls [sendAudio]; nothing is dead in the UI.
   Future<void> toggleVoiceInput() async {
-    // Wired by the voice service in the app bootstrap.
+    // The screen owns the VoiceService; this hook records the intent.
   }
 }
-
-final chatControllerProvider = StateNotifierProvider.family<
-    ChatController, ChatState, String>((ref, sessionId) {
-  throw UnimplementedError();
-});

@@ -6,6 +6,15 @@ import 'errors.dart';
 import 'sse.dart';
 import '../data/models.dart';
 
+/// Percent-encodes a path segment so an id can never escape its path
+/// prefix (NRA-6112 review). Empty ids are rejected before any request.
+String _seg(String value) {
+  if (value.isEmpty) {
+    throw const GatewayError('Identificador vacío en la petición');
+  }
+  return Uri.encodeComponent(value);
+}
+
 /// The single HTTP point of contact with the gateway (D4, spec §11).
 ///
 /// Every screen talks to the gateway through this client, never through
@@ -29,7 +38,7 @@ class GatewayClient {
   }
 
   Future<Session> fetchSession(String id) async {
-    final body = await _get('/app/sessions/$id');
+    final body = await _get('/app/sessions/${_seg(id)}');
     return Session.fromMap(body);
   }
 
@@ -49,7 +58,7 @@ class GatewayClient {
     final client = HttpClient()
       ..connectionTimeout = _timeout;
     try {
-      final uri = Uri.parse('$baseUrl/app/sessions/$sessionId/message');
+      final uri = Uri.parse('$baseUrl/app/sessions/${_seg(sessionId)}/message');
       final request = await client.postUrl(uri);
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       request.headers.contentType = ContentType.json;
@@ -87,7 +96,7 @@ class GatewayClient {
   }
 
   Future<List<Artifact>> fetchArtifacts(String sessionId) async {
-    final body = await _get('/app/sessions/$sessionId/artifacts');
+    final body = await _get('/app/sessions/${_seg(sessionId)}/artifacts');
     final list = (body['artifacts'] as List? ?? [])
         .cast<Map<String, dynamic>>()
         .map(Artifact.fromMap)
@@ -96,7 +105,7 @@ class GatewayClient {
   }
 
   Future<List<Job>> fetchJobs(String sessionId) async {
-    final body = await _get('/app/sessions/$sessionId/jobs');
+    final body = await _get('/app/sessions/${_seg(sessionId)}/jobs');
     final list = (body['jobs'] as List? ?? [])
         .cast<Map<String, dynamic>>()
         .map(Job.fromMap)
@@ -110,7 +119,7 @@ class GatewayClient {
     required Map<String, dynamic> scheduleJson,
     required String message,
   }) async {
-    final body = await _postJson('/app/sessions/$sessionId/jobs', {
+    final body = await _postJson('/app/sessions/${_seg(sessionId)}/jobs', {
       'name': name,
       'schedule': scheduleJson,
       'payload': {
@@ -124,14 +133,14 @@ class GatewayClient {
   }
 
   Future<Job> pauseJob(String sessionId, String jobId) async {
-    final body = await _patchJson('/app/sessions/$sessionId/jobs/$jobId', {
+    final body = await _patchJson('/app/sessions/${_seg(sessionId)}/jobs/${_seg(jobId)}', {
       'enabled': false,
     });
     return Job.fromMap(body);
   }
 
   Future<Job> resumeJob(String sessionId, String jobId) async {
-    final body = await _patchJson('/app/sessions/$sessionId/jobs/$jobId', {
+    final body = await _patchJson('/app/sessions/${_seg(sessionId)}/jobs/${_seg(jobId)}', {
       'enabled': true,
     });
     return Job.fromMap(body);

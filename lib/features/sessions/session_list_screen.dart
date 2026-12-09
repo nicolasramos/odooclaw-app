@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
+import '../../providers.dart';
 import 'session_list_controller.dart';
 
 /// Menú de sesiones (spec §5.3): asunto, documento, estado y último
@@ -54,7 +55,7 @@ class SessionListScreen extends ConsumerWidget {
                     final session = sessions[index];
                     return ListTile(
                       title: Text(session.subject.isEmpty
-                          ? '(sin asunto)'
+                          ? AppLocalizations.of(context)!.noSubject
                           : session.subject),
                       subtitle: Text(_subtitle(session)),
                       trailing: _StateBadge(state: session.state),

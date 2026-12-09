@@ -21,9 +21,11 @@ void main() {
       expect(parseDeepLink('garbage'), isA<SessionListDeepLink>());
     });
 
-    test('session id with URL-encoded characters is decoded', () {
-      final link = parseDeepLink('odoooclaw://session/abc%2F123');
-      expect((link as SessionDeepLink).sessionId, 'abc/123');
+    test('session id with URL-encoded path separators is rejected (injection)', () {
+      // NRA-6112 review: a decoded id containing '/' must never become a
+      // SessionDeepLink — it would escape the /app/sessions/ prefix.
+      expect(parseDeepLink('odoooclaw://session/abc%2F123'),
+          isA<SessionListDeepLink>());
     });
   });
 

@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../data/models.dart';
 
@@ -44,7 +47,9 @@ class _ArtifactViewerScreenState extends ConsumerState<ArtifactViewerScreen> {
       final match = artifacts.where((a) => a.id == widget.artifactId);
       setState(() {
         _artifact = match.isEmpty ? null : match.first;
-        if (_artifact == null) _error = 'Artefacto no encontrado';
+        if (_artifact == null) {
+          _error = AppLocalizations.of(context)!.artifactNotFound;
+        }
       });
     } catch (e) {
       setState(() => _error = e.toString());
@@ -55,18 +60,19 @@ class _ArtifactViewerScreenState extends ConsumerState<ArtifactViewerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_artifact?.name ?? 'Artefacto'),
+        title: Text(_artifact?.name ?? AppLocalizations.of(context)!.artifactLabel),
         actions: [
           if (_artifact?.hasRecord ?? false)
             IconButton(
               icon: const Icon(Icons.open_in_new),
-              tooltip: 'Ver registro en Odoo',
+              tooltip: AppLocalizations.of(context)!.viewRecord,
               onPressed: () => _openRecord(context),
             ),
         ],
       ),
       body: switch (_artifact) {
-        null => Center(child: Text(_error ?? 'Cargando…')),
+        null => Center(
+            child: Text(_error ?? AppLocalizations.of(context)!.loading)),
         final artifact => _ArtifactView(artifact: artifact),
       },
     );
@@ -74,7 +80,9 @@ class _ArtifactViewerScreenState extends ConsumerState<ArtifactViewerScreen> {
 
   void _openRecord(BuildContext context) {
     // CA7: open the record in embedded Odoo (the session is seeded).
-    Navigator.of(context).pushNamed('/odoo');
+    // The route is registered by go_router (NRA-6112 review — the old
+    // pushNamed('/odoo') hit no route at all).
+    context.push('/sessions/${widget.sessionId}/odoo');
   }
 }
 

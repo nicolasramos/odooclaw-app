@@ -92,4 +92,72 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get incompleteResponse => 'Respuesta incompleta';
+
+  @override
+  String get onboardingIntro =>
+      'Introduce la URL de tu Odoo y tus credenciales. La app habla con tu gateway sin configuración adicional.';
+
+  @override
+  String get urlHint => 'https://mi-odoo.example.com';
+
+  @override
+  String get dbHelper => 'Déjalo vacío si tu Odoo resuelve la base por host';
+
+  @override
+  String get urlRequired => 'Introduce la URL';
+
+  @override
+  String get userRequired => 'Introduce el usuario';
+
+  @override
+  String get passwordRequired => 'Introduce la contraseña';
+
+  @override
+  String get writeMessageHint => 'Escribe un mensaje…';
+
+  @override
+  String get noSubject => '(sin asunto)';
+
+  @override
+  String get noSessionAvailable => 'Sesión no disponible';
+
+  @override
+  String get artifactNotFound => 'Artefacto no encontrado';
+
+  @override
+  String get loading => 'Cargando…';
+
+  @override
+  String get artifactLabel => 'Artefacto';
+
+  @override
+  String get once => 'una vez';
+
+  @override
+  String every(Object ms) {
+    return 'cada $ms ms';
+  }
+
+  @override
+  String get paused => 'pausada';
+
+  @override
+  String get jobNameLabel => 'Nombre';
+
+  @override
+  String get jobMessageLabel => 'Mensaje';
+
+  @override
+  String get retry => 'Reintentar';
+
+  @override
+  String get voiceUnavailable => 'Dictado no disponible en este dispositivo';
+
+  @override
+  String get attachmentUnavailable =>
+      'Los adjuntos llegan en una próxima versión';
+
+  @override
+  String get recordNotSupported =>
+      'Este registro no está soportado en el visor';
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
 import '../../l10n/app_localizations.dart';
-import 'onboarding_controller.dart';
+import '../../providers.dart';
 
 /// Alta y sesión (spec §5.1): URL de Odoo, usuario, contraseña.
 ///
@@ -35,13 +37,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final url = _urlController.text.trim();
+    ref.read(onboardingUrlProvider.notifier).state = url;
     final controller = ref.read(onboardingControllerProvider.notifier);
-    await controller.login(
-      odooUrl: _urlController.text.trim(),
+    final bootstrap = await controller.login(
+      odooUrl: url,
       login: _userController.text.trim(),
       password: _passwordController.text,
       db: _dbController.text.trim().isEmpty ? null : _dbController.text.trim(),
     );
+    if (bootstrap != null && mounted) {
+      // Login succeeded: load the remembered session and go to the list.
+      await ref.read(serverSessionProvider.notifier).load();
+      if (mounted) context.go('/sessions');
+    }
   }
 
   @override
@@ -61,8 +70,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Introduce la URL de tu Odoo y tus credenciales. '
-              'La app habla con tu gateway sin configuración adicional.',
+              AppLocalizations.of(context)!.onboardingIntro,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 32),
@@ -70,20 +78,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               controller: _urlController,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context)!.odooUrlLabel,
-                hintText: 'https://mi-odoo.example.com',
+                hintText: AppLocalizations.of(context)!.urlHint,
               ),
               keyboardType: TextInputType.url,
               autocorrect: false,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Introduce la URL' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? AppLocalizations.of(context)!.urlRequired
+                  : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _userController,
               decoration: InputDecoration(labelText: AppLocalizations.of(context)!.userLabel),
               autocorrect: false,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Introduce el usuario' : null,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? AppLocalizations.of(context)!.userRequired
+                  : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -99,15 +109,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 ),
               ),
               obscureText: _obscurePassword,
-              validator: (v) =>
-                  (v == null || v.isEmpty) ? 'Introduce la contraseña' : null,
+              validator: (v) => (v == null || v.isEmpty)
+                  ? AppLocalizations.of(context)!.passwordRequired
+                  : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _dbController,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context)!.dbLabel,
-                helperText: 'Déjalo vacío si tu Odoo resuelve la base por host',
+                helperText: AppLocalizations.of(context)!.dbHelper,
               ),
               autocorrect: false,
             ),
@@ -120,7 +131,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Conectar'),
+                  : Text(AppLocalizations.of(context)!.connect),
             ),
             if (state.error != null) ...[
               const SizedBox(height: 16),

@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:flutter_riverpod/legacy.dart';
 import '../../data/models.dart';
 import '../../data/odoo_auth.dart';
 import '../../data/token_store.dart';
@@ -60,8 +60,3 @@ class OnboardingController extends StateNotifier<OnboardingState> {
     }
   }
 }
-
-final onboardingControllerProvider =
-    StateNotifierProvider<OnboardingController, OnboardingState>((ref) {
-  throw UnimplementedError();
-});

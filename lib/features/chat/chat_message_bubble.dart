@@ -8,9 +8,12 @@ import 'chat_controller.dart';
 /// A failed message (never confirmed by the gateway, D12/CA14) is shown
 /// with a warning icon, never as sent.
 class ChatMessageBubble extends StatelessWidget {
-  const ChatMessageBubble({super.key, required this.message});
+  const ChatMessageBubble({super.key, required this.message, this.onRetry});
 
   final ChatMessage message;
+
+  /// When set, the failed bubble shows a retry action (CA14).
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +62,24 @@ class ChatMessageBubble extends StatelessWidget {
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
+                  if (onRetry != null) ...[
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: onRetry,
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 0),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!.retry,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],

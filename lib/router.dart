@@ -1,6 +1,9 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/deep_link.dart';
+import 'providers.dart';
 import 'features/artifacts/artifact_list_screen.dart';
 import 'features/artifacts/artifact_viewer_screen.dart';
 import 'features/chat/chat_screen.dart';
@@ -11,11 +14,27 @@ import 'features/sessions/session_list_screen.dart';
 
 /// Routes + deep links (D9). The app is a chat: the session thread is the
 /// home screen; the list, artifacts, jobs and embedded Odoo hang off it.
+///
+/// Onboarding gate (NRA-6112 review): with no remembered server session
+/// the app starts at /onboarding — every other route redirects there
+/// until the user connects (CA1).
 class AppRouter {
   AppRouter._();
 
   static final GoRouter router = GoRouter(
     initialLocation: '/sessions',
+    redirect: (context, state) {
+      final signedIn =
+          state.matchedLocation.startsWith('/onboarding') ||
+              AppRouter.hasSession(context);
+      if (!signedIn && !state.matchedLocation.startsWith('/onboarding')) {
+        return '/onboarding';
+      }
+      if (signedIn && state.matchedLocation.startsWith('/onboarding')) {
+        return null; // stay: the user may be re-authenticating
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: '/onboarding',
@@ -68,6 +87,18 @@ class AppRouter {
       // Never crash on a weird link: land on the list.
     },
   );
+
+  /// True when a server session is remembered (CA2). Reads the provider
+  /// synchronously; the bootstrap in main() fills it before the first
+  /// frame when possible.
+  static bool hasSession(BuildContext context) {
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      return container.read(serverSessionProvider) != null;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Builds the router's initial location from a deep link (CA13).
   static String initialLocationFromDeepLink(String uri) {

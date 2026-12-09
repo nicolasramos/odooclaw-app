@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../core/navigation_allowlist.dart';
 import '../../providers.dart';
 
 /// Odoo embebido (spec §5.6, D6, CA11).
@@ -85,8 +86,9 @@ class _OdooWebViewState extends State<OdooWebView> {
     await _controller.setNavigationDelegate(
       NavigationDelegate(
         onNavigationRequest: (request) {
-          // Keep the user inside the client's Odoo.
-          if (request.url.startsWith(widget.odooUrl)) {
+          // Keep the user inside the client's Odoo: exact scheme+host
+          // match (NRA-6112 review — prefix matching was bypassable).
+          if (isAllowedOdooNavigation(request.url, widget.odooUrl)) {
             return NavigationDecision.navigate;
           }
           return NavigationDecision.prevent;

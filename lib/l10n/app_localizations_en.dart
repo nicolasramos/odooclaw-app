@@ -92,4 +92,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incompleteResponse => 'Incomplete response';
+
+  @override
+  String get onboardingIntro =>
+      'Enter your Odoo URL and credentials. The app talks to your gateway with no extra configuration.';
+
+  @override
+  String get urlHint => 'https://my-odoo.example.com';
+
+  @override
+  String get dbHelper =>
+      'Leave empty if your Odoo resolves the database by host';
+
+  @override
+  String get urlRequired => 'Enter the URL';
+
+  @override
+  String get userRequired => 'Enter the user';
+
+  @override
+  String get passwordRequired => 'Enter the password';
+
+  @override
+  String get writeMessageHint => 'Write a message…';
+
+  @override
+  String get noSubject => '(no subject)';
+
+  @override
+  String get noSessionAvailable => 'Session not available';
+
+  @override
+  String get artifactNotFound => 'Artifact not found';
+
+  @override
+  String get loading => 'Loading…';
+
+  @override
+  String get artifactLabel => 'Artifact';
+
+  @override
+  String get once => 'once';
+
+  @override
+  String every(Object ms) {
+    return 'every $ms ms';
+  }
+
+  @override
+  String get paused => 'paused';
+
+  @override
+  String get jobNameLabel => 'Name';
+
+  @override
+  String get jobMessageLabel => 'Message';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get voiceUnavailable => 'Voice input is not available on this device';
+
+  @override
+  String get attachmentUnavailable =>
+      'Attachments are coming in a future release';
+
+  @override
+  String get recordNotSupported => 'This record is not supported in the viewer';
 }

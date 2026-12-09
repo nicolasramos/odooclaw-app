@@ -52,6 +52,9 @@ class PushService {
   }
 }
 
+/// The push service. FCM requires native initialization; on platforms
+/// without Firebase (or when init fails) the app simply receives no push
+/// — never a crash. [initPush] wires the handlers when available.
 final pushServiceProvider = Provider<PushService>((ref) {
-  throw UnimplementedError();
+  return PushService(FirebaseMessaging.instance);
 });

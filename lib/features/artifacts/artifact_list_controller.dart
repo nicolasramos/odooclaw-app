@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:flutter_riverpod/legacy.dart';
 import '../../core/gateway_client.dart';
 import '../../data/models.dart';
 
@@ -40,8 +40,3 @@ class ArtifactListController extends StateNotifier<ArtifactListState> {
     }
   }
 }
-
-final artifactListControllerProvider = StateNotifierProvider.family<
-    ArtifactListController, ArtifactListState, String>((ref, sessionId) {
-  throw UnimplementedError();
-});

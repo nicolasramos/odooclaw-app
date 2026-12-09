@@ -1,5 +1,5 @@
-import 'package:flutter_riverpod/legacy.dart';
 
+import 'package:flutter_riverpod/legacy.dart';
 import '../../core/gateway_client.dart';
 import '../../core/job_schedule.dart';
 import '../../data/models.dart';
@@ -74,8 +74,3 @@ class JobListController extends StateNotifier<JobListState> {
     }
   }
 }
-
-final jobListControllerProvider = StateNotifierProvider.family<
-    JobListController, JobListState, String>((ref, sessionId) {
-  throw UnimplementedError();
-});
