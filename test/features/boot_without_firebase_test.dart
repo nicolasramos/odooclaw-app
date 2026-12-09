@@ -11,6 +11,13 @@ import 'package:odooclaw_app/providers.dart';
 /// — BEFORE `runApp` crashed every device with `[core/no-app]` because
 /// the app never calls `Firebase.initializeApp()`. The app must boot
 /// with NO Firebase at all: the push wiring must be lazy and guarded.
+///
+/// NOTE (round 6, NRA-6198/6201): this test proves the app PAINTS with
+/// no Firebase, but it does NOT execute the exact r4 statement (the
+/// synchronous provider read) — that regression is protected by
+/// `boot_regression_test.dart`, which is RED on `c366b27` (verified in
+/// a worktree: `[core/no-app]` thrown from the provider) and GREEN on
+/// the fix.
 class _Mem implements SecureStore {
   final _d = <String, String>{};
   @override

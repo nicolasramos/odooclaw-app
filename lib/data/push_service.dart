@@ -19,6 +19,9 @@ class PushService {
   /// `Firebase.apps` is empty.
   PushService._lazy();
 
+  /// Test-visible lazy constructor (NRA-6112 round 6).
+  PushService.forTest();
+
   FirebaseMessaging? _messaging;
 
   bool _initialized = false;

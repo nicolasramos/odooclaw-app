@@ -37,7 +37,7 @@ or the `.21` staging environment, which is NOT available in this runtime.
 ## How to reproduce the local tests
 
 ```bash
-flutter test          # 103 tests, all green
+flutter test          # 114 tests, all green
 flutter analyze       # clean
 flutter build apk --debug   # builds for Android (v1 target)
 ```
