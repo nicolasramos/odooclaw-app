@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/gateway_client.dart';
 import 'data/models.dart';
+import 'router.dart';
 import 'data/odoo_auth.dart';
 import 'data/token_store.dart';
 import 'features/artifacts/artifact_list_controller.dart';
@@ -219,3 +221,7 @@ final sessionRecoveryProvider = Provider<SessionRecovery>((ref) {
         ref.read(serverSessionProvider.notifier).clear(),
   );
 });
+
+/// The app router, one per container (NRA-6112 E2E round 3: the deep-link
+/// delivery needs a consumer of the router; tests inject their own).
+final appRouterProvider = Provider<GoRouter>((ref) => AppRouter.create());

@@ -2,6 +2,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/deep_link.dart';
+import '../core/gateway_client.dart';
 
 /// Push service (D9, CA13).
 ///
@@ -14,15 +15,25 @@ class PushService {
 
   final FirebaseMessaging _messaging;
 
-  /// Registers the device and wires the message handlers.
+  /// Registers the device and wires the message handlers (CA13, D9).
+  ///
+  /// [onDeepLink] is called for every push that carries a session: the
+  /// app navigates to THAT thread, whether the app was in the foreground,
+  /// opened from the background, or cold-started by the push.
   Future<void> init({
     required void Function(DeepLink link) onDeepLink,
+    GatewayClient? gateway,
   }) async {
     await _messaging.requestPermission();
     final token = await _messaging.getToken();
-    if (token != null) {
-      // POST /app/devices is a declared contract (D9); the real call
-      // happens through the GatewayClient once NRA-6107 lands.
+    if (token != null && gateway != null) {
+      // POST /app/devices is a declared contract (D9).
+      try {
+        await gateway.registerDevice(token: token);
+      } catch (_) {
+        // Registration failure must never crash the app; the next
+        // launch retries.
+      }
     }
 
     FirebaseMessaging.onMessage.listen((message) {
@@ -54,7 +65,7 @@ class PushService {
 
 /// The push service. FCM requires native initialization; on platforms
 /// without Firebase (or when init fails) the app simply receives no push
-/// — never a crash. [initPush] wires the handlers when available.
+/// — never a crash.
 final pushServiceProvider = Provider<PushService>((ref) {
   return PushService(FirebaseMessaging.instance);
 });

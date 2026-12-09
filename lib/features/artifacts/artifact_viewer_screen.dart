@@ -6,6 +6,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/errors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import '../../data/models.dart';
@@ -41,20 +42,31 @@ class _ArtifactViewerScreenState extends ConsumerState<ArtifactViewerScreen> {
   }
 
   Future<void> _load() async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       final client = ref.read(gatewayClientProvider);
       final artifacts = await client.fetchArtifacts(widget.sessionId);
       final match = artifacts.where((a) => a.id == widget.artifactId);
       setState(() {
         _artifact = match.isEmpty ? null : match.first;
-        if (_artifact == null) {
-          _error = AppLocalizations.of(context)!.artifactNotFound;
-        }
+        if (_artifact == null) _error = l10n.artifactNotFound;
       });
     } catch (e) {
-      setState(() => _error = e.toString());
+      // Localized by typed error (NRA-6112 E2E round 3 residual — the
+      // other five screens already map AppError to ARB keys).
+      final error = e is AppError ? e : const GenericError();
+      setState(() => _error = _errorText(l10n, error));
     }
   }
+
+  String _errorText(AppLocalizations l10n, AppError error) =>
+      switch (error) {
+        UnauthorizedError() => l10n.sessionExpired,
+        NotFoundError() => l10n.notFound,
+        GatewayError() => l10n.gatewayDown,
+        NetworkError() => l10n.noConnection,
+        _ => l10n.incompleteResponse,
+      };
 
   @override
   Widget build(BuildContext context) {

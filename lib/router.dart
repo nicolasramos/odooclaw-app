@@ -22,9 +22,10 @@ class AppRouter {
   AppRouter._();
 
   /// A fresh router per app instance (NRA-6166 round 2: a shared
-  /// static leaked navigation state across widget tests).
-  static GoRouter create() => GoRouter(
-    initialLocation: '/home',
+  /// static leaked navigation state across widget tests). [initialLocation]
+  /// lets a cold-start deep link open the pushed session directly (CA13).
+  static GoRouter create({String? initialLocation}) => GoRouter(
+    initialLocation: initialLocation ?? '/home',
     redirect: (context, state) {
       final signedIn =
           state.matchedLocation.startsWith('/onboarding') ||

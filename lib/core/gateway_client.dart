@@ -97,6 +97,11 @@ class GatewayClient {
     }
   }
 
+  /// Registers the FCM device token (declared contract, D9).
+  Future<void> registerDevice({required String token}) async {
+    await _postJson('/app/devices', {'token': token});
+  }
+
   Future<List<Artifact>> fetchArtifacts(String sessionId) async {
     final body = await _get('/app/sessions/${_seg(sessionId)}/artifacts');
     final list = (body['artifacts'] as List? ?? [])
