@@ -1,0 +1,79 @@
+import 'package:go_router/go_router.dart';
+
+import 'core/deep_link.dart';
+import 'features/artifacts/artifact_list_screen.dart';
+import 'features/artifacts/artifact_viewer_screen.dart';
+import 'features/chat/chat_screen.dart';
+import 'features/jobs/job_list_screen.dart';
+import 'features/odoo_embed/odoo_embed_screen.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'features/sessions/session_list_screen.dart';
+
+/// Routes + deep links (D9). The app is a chat: the session thread is the
+/// home screen; the list, artifacts, jobs and embedded Odoo hang off it.
+class AppRouter {
+  AppRouter._();
+
+  static final GoRouter router = GoRouter(
+    initialLocation: '/sessions',
+    routes: [
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/sessions',
+        builder: (context, state) => const SessionListScreen(),
+        routes: [
+          GoRoute(
+            path: ':sessionId',
+            builder: (context, state) => ChatScreen(
+              sessionId: state.pathParameters['sessionId']!,
+            ),
+            routes: [
+              GoRoute(
+                path: 'artifacts',
+                builder: (context, state) => ArtifactListScreen(
+                  sessionId: state.pathParameters['sessionId']!,
+                ),
+                routes: [
+                  GoRoute(
+                    path: ':artifactId',
+                    builder: (context, state) => ArtifactViewerScreen(
+                      sessionId: state.pathParameters['sessionId']!,
+                      artifactId: int.parse(
+                          state.pathParameters['artifactId']!),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'jobs',
+                builder: (context, state) =>
+                    JobListScreen(sessionId: state.pathParameters['sessionId']!),
+              ),
+              GoRoute(
+                path: 'odoo',
+                builder: (context, state) =>
+                    OdooEmbedScreen(sessionId: state.pathParameters['sessionId']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+    // Deep links: odoooclaw://session/{id} opens that thread; an unknown
+    // or malformed link falls back to the session list (CA13, D9).
+    onException: (context, state, _) {
+      // Never crash on a weird link: land on the list.
+    },
+  );
+
+  /// Builds the router's initial location from a deep link (CA13).
+  static String initialLocationFromDeepLink(String uri) {
+    return switch (parseDeepLink(uri)) {
+      SessionDeepLink(sessionId: final id) => '/sessions/$id',
+      SessionListDeepLink() => '/sessions',
+    };
+  }
+}

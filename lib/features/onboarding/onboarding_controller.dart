@@ -1,0 +1,67 @@
+import 'package:flutter_riverpod/legacy.dart';
+
+import '../../data/models.dart';
+import '../../data/odoo_auth.dart';
+import '../../data/token_store.dart';
+
+/// State of the onboarding flow (D2, CA1, CA2).
+class OnboardingState {
+  const OnboardingState({this.isLoading = false, this.error});
+
+  final bool isLoading;
+  final String? error;
+
+  OnboardingState copyWith({bool? isLoading, String? error}) => OnboardingState(
+        isLoading: isLoading ?? this.isLoading,
+        error: error,
+      );
+}
+
+/// Drives the three-step login (D2): authenticate → bootstrap → persist.
+class OnboardingController extends StateNotifier<OnboardingState> {
+  OnboardingController({required this.odooAuth, required this.tokenStore})
+      : super(const OnboardingState());
+
+  final OdooAuth odooAuth;
+  final TokenStore tokenStore;
+
+  /// Step 1 + 2 + 3. The password is used once and never stored (CA2).
+  Future<BootstrapResult?> login({
+    required String odooUrl,
+    required String login,
+    required String password,
+    String? db,
+  }) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final auth = await odooAuth.authenticate(
+        login: login,
+        password: password,
+        db: db,
+      );
+      final bootstrapJson = await odooAuth.bootstrap(
+        cookie: auth.cookie,
+        db: auth.db.isEmpty ? db : auth.db,
+      );
+      final bootstrap = BootstrapResult.fromMap(bootstrapJson);
+      await tokenStore.save(
+        odooUrl: odooUrl,
+        gatewayUrl: bootstrap.gatewayUrl,
+        token: bootstrap.token,
+        expiresAt: bootstrap.expiresAt,
+        sessionIdCookie: auth.cookie,
+        uid: bootstrap.userId,
+      );
+      state = state.copyWith(isLoading: false);
+      return bootstrap;
+    } catch (e) {
+      state = OnboardingState(error: e.toString());
+      return null;
+    }
+  }
+}
+
+final onboardingControllerProvider =
+    StateNotifierProvider<OnboardingController, OnboardingState>((ref) {
+  throw UnimplementedError();
+});
