@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/deep_link.dart';
-import 'providers.dart';
 import 'features/artifacts/artifact_list_screen.dart';
 import 'features/artifacts/artifact_viewer_screen.dart';
 import 'features/chat/chat_screen.dart';
@@ -11,6 +10,7 @@ import 'features/jobs/job_list_screen.dart';
 import 'features/odoo_embed/odoo_embed_screen.dart';
 import 'features/onboarding/onboarding_screen.dart';
 import 'features/sessions/session_list_screen.dart';
+import 'providers.dart';
 
 /// Routes + deep links (D9). The app is a chat: the session thread is the
 /// home screen; the list, artifacts, jobs and embedded Odoo hang off it.
@@ -21,8 +21,10 @@ import 'features/sessions/session_list_screen.dart';
 class AppRouter {
   AppRouter._();
 
-  static final GoRouter router = GoRouter(
-    initialLocation: '/sessions',
+  /// A fresh router per app instance (NRA-6166 round 2: a shared
+  /// static leaked navigation state across widget tests).
+  static GoRouter create() => GoRouter(
+    initialLocation: '/home',
     redirect: (context, state) {
       final signedIn =
           state.matchedLocation.startsWith('/onboarding') ||
@@ -33,12 +35,20 @@ class AppRouter {
       if (signedIn && state.matchedLocation.startsWith('/onboarding')) {
         return null; // stay: the user may be re-authenticating
       }
+      // Spec §5.2 (NRA-6166 round 2): the CHAT is the home screen.
+      // '/home' opens the latest thread once the session list loads
+      // (SessionListScreen.autoOpenLatest), falling back to the list
+      // when there are no threads yet.
       return null;
     },
     routes: [
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (context, state) => const SessionListScreen(),
       ),
       GoRoute(
         path: '/sessions',
@@ -73,8 +83,13 @@ class AppRouter {
               ),
               GoRoute(
                 path: 'odoo',
-                builder: (context, state) =>
-                    OdooEmbedScreen(sessionId: state.pathParameters['sessionId']!),
+                builder: (context, state) => OdooEmbedScreen(
+                  sessionId: state.pathParameters['sessionId']!,
+                  recordModel: state.uri.queryParameters['model'],
+                  recordResId: int.tryParse(
+                          state.uri.queryParameters['resId'] ?? '') ??
+                      0,
+                ),
               ),
             ],
           ),
@@ -92,13 +107,19 @@ class AppRouter {
   /// synchronously; the bootstrap in main() fills it before the first
   /// frame when possible.
   static bool hasSession(BuildContext context) {
+    final container = _containerOf(context);
+    return container != null && container.read(serverSessionProvider) != null;
+  }
+
+  static ProviderContainer? _containerOf(BuildContext context) {
     try {
-      final container = ProviderScope.containerOf(context, listen: false);
-      return container.read(serverSessionProvider) != null;
+      return ProviderScope.containerOf(context, listen: false);
     } catch (_) {
-      return false;
+      return null;
     }
   }
+
+
 
   /// Builds the router's initial location from a deep link (CA13).
   static String initialLocationFromDeepLink(String uri) {

@@ -27,7 +27,9 @@ Single session object, same shape as one list item. 404 when unknown.
 
 ### `POST /app/sessions/{id}/message` (streaming, D4)
 
-Request: `{ "text": "…" }` or `{ "audio_base64": "…" }` (voice, D5).
+Request: `{ "text": "…" }` or `{ "audio_base64": "…" }` (voice, D5),
+plus `client_message_id` (the app's UUID for the user message — D12:
+the gateway uses it to deduplicate retries of an unconfirmed message).
 Response: `text/event-stream` with `data: <json>` frames:
 
 ```

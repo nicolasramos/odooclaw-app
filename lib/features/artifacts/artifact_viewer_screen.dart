@@ -79,10 +79,16 @@ class _ArtifactViewerScreenState extends ConsumerState<ArtifactViewerScreen> {
   }
 
   void _openRecord(BuildContext context) {
-    // CA7: open the record in embedded Odoo (the session is seeded).
-    // The route is registered by go_router (NRA-6112 review — the old
-    // pushNamed('/odoo') hit no route at all).
-    context.push('/sessions/${widget.sessionId}/odoo');
+    // CA7 (NRA-6166 round 2): the record context (model + res_id) is
+    // carried into the embedded Odoo so the user lands ON the record,
+    // not on a bare session.
+    final artifact = _artifact;
+    if (artifact == null || !artifact.hasRecord) return;
+    context.push(
+      '/sessions/${widget.sessionId}/odoo'
+      '?model=${Uri.encodeComponent(artifact.recordModel!)}'
+      '&resId=${artifact.recordResId}',
+    );
   }
 }
 

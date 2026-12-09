@@ -17,6 +17,7 @@ class _FlakyGateway extends GatewayClient {
     required String sessionId,
     String? text,
     List<int>? audio,
+    String? clientMessageId,
     void Function(SseEvent event)? onEvent,
     void Function(AppError error)? onError,
   }) async {
@@ -39,6 +40,7 @@ class _AlwaysFailingGateway extends GatewayClient {
     required String sessionId,
     String? text,
     List<int>? audio,
+    String? clientMessageId,
     void Function(SseEvent event)? onEvent,
     void Function(AppError error)? onError,
   }) async {

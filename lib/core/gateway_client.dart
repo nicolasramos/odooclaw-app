@@ -52,6 +52,7 @@ class GatewayClient {
     required String sessionId,
     String? text,
     List<int>? audio,
+    String? clientMessageId,
     void Function(SseEvent event)? onEvent,
     void Function(AppError error)? onError,
   }) async {
@@ -65,6 +66,7 @@ class GatewayClient {
       request.write(jsonEncode({
         if (text != null) 'text': text,
         if (audio != null) 'audio_base64': base64Encode(audio),
+        if (clientMessageId != null) 'client_message_id': clientMessageId,
       }));
       final response = await request.close().timeout(_timeout);
       if (response.statusCode != 200) {

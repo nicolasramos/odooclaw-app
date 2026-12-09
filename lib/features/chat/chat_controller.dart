@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/errors.dart';
 import '../../core/gateway_client.dart';
 import '../../core/sse.dart';
 
@@ -28,9 +29,11 @@ class ChatLoaded extends ChatState {
 }
 
 class ChatError extends ChatState {
-  const ChatError(this.message);
+  const ChatError(this.error);
 
-  final String message;
+  final AppError error;
+
+  String get message => error.message;
 }
 
 class ChatMessage {
@@ -76,7 +79,7 @@ class ChatController extends StateNotifier<ChatState> {
         ],
       );
     } catch (e) {
-      state = ChatError(e.toString());
+      state = ChatError(e is AppError ? e : GenericError());
     }
   }
 
@@ -108,12 +111,10 @@ class ChatController extends StateNotifier<ChatState> {
     int attemptsLeft = 1,
   }) async {
     final clientMessageId = _uuid.v4();
-    final messages = [...baseMessages]
-      ..add(ChatMessage(
-        id: clientMessageId,
-        text: text,
-        isUser: true,
-      ));
+    final messages = [
+      ...baseMessages,
+      ChatMessage(id: clientMessageId, text: text, isUser: true),
+    ];
     state = ChatLoaded(sessionId: sessionId, messages: messages);
 
     final reply = ChatMessage(
@@ -172,6 +173,7 @@ class ChatController extends StateNotifier<ChatState> {
         sessionId: sessionId,
         text: text,
         audio: audio,
+        clientMessageId: clientMessageId,
         onEvent: (event) => _onEvent(replyId, event),
         onError: (error) {
           failed = true;

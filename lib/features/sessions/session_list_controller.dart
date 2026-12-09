@@ -1,5 +1,7 @@
 
 import 'package:flutter_riverpod/legacy.dart';
+
+import '../../core/errors.dart';
 import '../../core/gateway_client.dart';
 import '../../data/models.dart';
 
@@ -18,9 +20,13 @@ class SessionListLoaded extends SessionListState {
 }
 
 class SessionListError extends SessionListState {
-  const SessionListError(this.message);
+  const SessionListError(this.error);
 
-  final String message;
+  /// The typed error so the UI can pick the right localized message
+  /// (NRA-6166 round 2 — `e.toString()` leaked raw exceptions).
+  final AppError error;
+
+  String get message => error.message;
 }
 
 /// Loads the session list (spec §5.3). Sessions arrive sorted by the
@@ -36,7 +42,7 @@ class SessionListController extends StateNotifier<SessionListState> {
       final sessions = await _client.fetchSessions();
       state = SessionListLoaded(sessions);
     } catch (e) {
-      state = SessionListError(e.toString());
+      state = SessionListError(e is AppError ? e : GenericError());
     }
   }
 }

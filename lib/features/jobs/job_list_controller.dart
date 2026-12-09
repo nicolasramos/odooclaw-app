@@ -1,5 +1,7 @@
 
 import 'package:flutter_riverpod/legacy.dart';
+
+import '../../core/errors.dart';
 import '../../core/gateway_client.dart';
 import '../../core/job_schedule.dart';
 import '../../data/models.dart';
@@ -19,9 +21,11 @@ class JobListLoaded extends JobListState {
 }
 
 class JobListError extends JobListState {
-  const JobListError(this.message);
+  const JobListError(this.error);
 
-  final String message;
+  final AppError error;
+
+  String get message => error.message;
 }
 
 /// Lists, creates and pauses the session's jobs (spec §5.5, CA9, CA10).
@@ -38,7 +42,7 @@ class JobListController extends StateNotifier<JobListState> {
       final jobs = await _client.fetchJobs(sessionId);
       state = JobListLoaded(jobs);
     } catch (e) {
-      state = JobListError(e.toString());
+      state = JobListError(e is AppError ? e : GenericError());
     }
   }
 

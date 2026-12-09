@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/errors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import 'chat_controller.dart';
@@ -77,6 +78,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Localized error text by typed error (NRA-6166 round 2).
+  String _errorText(AppLocalizations l10n, AppError error) =>
+      switch (error) {
+        CredentialsError() => l10n.badCredentials,
+        DatabaseMissingError() => l10n.dbMissing,
+        UnauthorizedError() => l10n.sessionExpired,
+        NotFoundError() => l10n.notFound,
+        GatewayError() => l10n.gatewayDown,
+        NetworkError() => l10n.noConnection,
+        _ => l10n.incompleteResponse,
+      };
+
   void _scrollToEnd() {
     if (!_scrollController.hasClients) return;
     _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
@@ -99,6 +112,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             : loaded.title),
         actions: [
           IconButton(
+            icon: const Icon(Icons.list),
+            tooltip: l10n.sessions,
+            onPressed: () => context.go('/sessions'),
+          ),
+          IconButton(
             icon: const Icon(Icons.description),
             tooltip: l10n.artifacts,
             onPressed: () => context.push(
@@ -114,11 +132,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
       body: switch (state) {
         ChatLoading() => const Center(child: CircularProgressIndicator()),
-        ChatError(:final message) => Center(
+        ChatError(:final error) => Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(message),
+                Text(_errorText(l10n, error)),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => ref

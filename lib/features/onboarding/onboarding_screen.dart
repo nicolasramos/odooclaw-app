@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../core/errors.dart';
 import '../../providers.dart';
 
 /// Alta y sesión (spec §5.1): URL de Odoo, usuario, contraseña.
@@ -35,6 +36,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
+  String _errorText(AppLocalizations l10n, AppError error) =>
+      switch (error) {
+        CredentialsError() => l10n.badCredentials,
+        DatabaseMissingError() => l10n.dbMissing,
+        UnauthorizedError() => l10n.sessionExpired,
+        NotFoundError() => l10n.notFound,
+        GatewayError() => l10n.gatewayDown,
+        NetworkError() => l10n.noConnection,
+        _ => l10n.incompleteResponse,
+      };
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final url = _urlController.text.trim();
@@ -56,6 +68,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(onboardingControllerProvider);
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.connectWithOdoo)),
       body: Form(
@@ -136,7 +149,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             if (state.error != null) ...[
               const SizedBox(height: 16),
               Text(
-                state.error!,
+                _errorText(l10n, state.error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],

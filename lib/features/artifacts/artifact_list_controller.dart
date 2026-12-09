@@ -1,5 +1,7 @@
 
 import 'package:flutter_riverpod/legacy.dart';
+
+import '../../core/errors.dart';
 import '../../core/gateway_client.dart';
 import '../../data/models.dart';
 
@@ -18,9 +20,11 @@ class ArtifactListLoaded extends ArtifactListState {
 }
 
 class ArtifactListError extends ArtifactListState {
-  const ArtifactListError(this.message);
+  const ArtifactListError(this.error);
 
-  final String message;
+  final AppError error;
+
+  String get message => error.message;
 }
 
 class ArtifactListController extends StateNotifier<ArtifactListState> {
@@ -36,7 +40,7 @@ class ArtifactListController extends StateNotifier<ArtifactListState> {
       final artifacts = await _client.fetchArtifacts(sessionId);
       state = ArtifactListLoaded(artifacts);
     } catch (e) {
-      state = ArtifactListError(e.toString());
+      state = ArtifactListError(e is AppError ? e : GenericError());
     }
   }
 }

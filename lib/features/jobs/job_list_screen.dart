@@ -1,20 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/errors.dart';
 import '../../data/models.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers.dart';
 import 'job_list_controller.dart';
 
 /// Tareas programadas de la sesión (spec §5.5): listar, crear y pausar.
-class JobListScreen extends ConsumerWidget {
+class JobListScreen extends ConsumerStatefulWidget {
   const JobListScreen({super.key, required this.sessionId});
 
   final String sessionId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(jobListControllerProvider(sessionId));
+  ConsumerState<JobListScreen> createState() => _JobListScreenState();
+}
+
+class _JobListScreenState extends ConsumerState<JobListScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // The list must actually load (NRA-6166 round 2).
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) =>
+          ref.read(jobListControllerProvider(widget.sessionId).notifier).load(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(jobListControllerProvider(widget.sessionId));
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.jobs)),
       floatingActionButton: FloatingActionButton(
@@ -23,7 +40,8 @@ class JobListScreen extends ConsumerWidget {
       ),
       body: switch (state) {
         JobListLoading() => const Center(child: CircularProgressIndicator()),
-        JobListError(:final message) => Center(child: Text(message)),
+        JobListError(:final error) => Center(
+            child: Text(_errorText(l10n, error))),
         JobListLoaded(:final jobs) => jobs.isEmpty
             ? Center(child: Text(AppLocalizations.of(context)!.noJobs))
             : ListView.separated(
@@ -37,7 +55,9 @@ class JobListScreen extends ConsumerWidget {
                     trailing: Switch(
                       value: job.enabled,
                       onChanged: (enabled) => ref
-                          .read(jobListControllerProvider(sessionId).notifier)
+                          .read(
+                              jobListControllerProvider(widget.sessionId)
+                                  .notifier)
                           .toggle(job, enabled),
                     ),
                   );
@@ -46,6 +66,15 @@ class JobListScreen extends ConsumerWidget {
       },
     );
   }
+
+  String _errorText(AppLocalizations l10n, AppError error) =>
+      switch (error) {
+        UnauthorizedError() => l10n.sessionExpired,
+        NotFoundError() => l10n.notFound,
+        GatewayError() => l10n.gatewayDown,
+        NetworkError() => l10n.noConnection,
+        _ => l10n.incompleteResponse,
+      };
 
   String _subtitle(BuildContext context, Job job) {
     final l10n = AppLocalizations.of(context)!;
@@ -91,7 +120,8 @@ class JobListScreen extends ConsumerWidget {
           FilledButton(
             onPressed: () {
               ref
-                  .read(jobListControllerProvider(sessionId).notifier)
+                  .read(
+                      jobListControllerProvider(widget.sessionId).notifier)
                   .create(
                     name: nameController.text,
                     message: messageController.text,

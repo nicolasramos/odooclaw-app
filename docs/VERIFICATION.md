@@ -10,9 +10,9 @@ or the `.21` staging environment, which is NOT available in this runtime.
 | CA2 | Password not persisted; server + session are | local | `TokenStore` has no password param; test `does NOT persist the password anywhere` |
 | CA3 | Chat streams char-by-char | local | SSE parser tests + contract test `deltas before done` |
 | CA4 | Mobile turn lands in the SAME session as the Odoo chatter | pending device | needs the real gateway (NRA-6107) + `sessions.sqlite` cross-check |
-| CA5 | Expired token → 401, one bootstrap retry, no data leak | local | error taxonomy + `UnauthorizedError` path |
+| CA5 | Expired token → 401, one bootstrap retry, no data leak | local | `SessionRecovery.renew()` (providers.dart): 401 → one silent bootstrap → else session cleared and onboarding asked; tests `ca5_recovery_test.dart` (renewal succeeds / dead cookie clears session) + `round3_blockers_test.dart` |
 | CA6 | A user's token cannot see another's sessions | pending device | needs two real users on the same Odoo |
-| CA7 | Artifacts open in-app and link to the real record | local | viewer renders `content_html`; "ver registro" opens embedded Odoo |
+| CA7 | Artifacts open in-app and link to the real record | local | viewer renders `content_html` with JS disabled; "ver registro" carries `model`+`resId` into the embedded Odoo (record context, not a bare session) |
 | CA8 | Artifact does not execute code | local | `setJavaScriptMode(JavaScriptMode.disabled)` in the viewer |
 | CA9 | Jobs created in-app appear in the gateway and run | local (fake) | contract tests `creating a job`, `pauses a job`; real run needs NRA-6107 |
 | CA10 | Pausing a job really stops it | local (fake) | contract test asserts `enabled=false`, `next_run_at_ms=null` |
@@ -37,7 +37,7 @@ or the `.21` staging environment, which is NOT available in this runtime.
 ## How to reproduce the local tests
 
 ```bash
-flutter test          # 81 tests, all green
+flutter test          # 103 tests, all green
 flutter analyze       # clean
 flutter build apk --debug   # builds for Android (v1 target)
 ```

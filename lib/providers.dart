@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'core/gateway_client.dart';
+import 'data/models.dart';
 import 'data/odoo_auth.dart';
 import 'data/token_store.dart';
 import 'features/artifacts/artifact_list_controller.dart';
@@ -81,6 +82,11 @@ class ServerSessionNotifier extends StateNotifier<ServerSession?> {
     await _store.clear();
     state = null;
   }
+
+  /// Replaces the in-memory session after a silent renewal (CA5).
+  void replace(ServerSession session) {
+    state = session;
+  }
 }
 
 /// The gateway client, rebuilt when the token changes (D4).
@@ -140,3 +146,76 @@ final chatControllerProvider = StateNotifierProvider.family<
     sessionId,
   ),
 );
+
+/// CA5 recovery loop (NRA-6168 round 2): a 401 re-bootstraps ONCE with
+/// the remembered Odoo cookie; if the cookie is dead too, the session is
+/// cleared and the UI asks for the password again. The password is never
+/// stored, so a dead Odoo session ends at the onboarding screen.
+class SessionRecovery {
+  SessionRecovery({
+    required this.tokenStore,
+    required this.odooAuth,
+    required this.onSession,
+    required this.onSignedOut,
+  });
+
+  final TokenStore tokenStore;
+  final OdooAuth odooAuth;
+  final void Function(ServerSession session) onSession;
+  final void Function() onSignedOut;
+
+  bool _renewing = false;
+
+  /// Attempts one silent bootstrap renewal. Returns true when a fresh
+  /// session was persisted and pushed to [onSession].
+  Future<bool> renew() async {
+    if (_renewing) return false;
+    _renewing = true;
+    try {
+      final current = await tokenStore.load();
+      if (current == null) {
+        onSignedOut();
+        return false;
+      }
+      final json = await odooAuth.bootstrap(
+        cookie: current.sessionIdCookie,
+        db: null,
+      );
+      final bootstrap = BootstrapResult.fromMap(json);
+      await tokenStore.save(
+        odooUrl: current.odooUrl,
+        gatewayUrl: bootstrap.gatewayUrl,
+        token: bootstrap.token,
+        expiresAt: bootstrap.expiresAt,
+        sessionIdCookie: current.sessionIdCookie,
+        uid: bootstrap.userId,
+      );
+      final renewed = await tokenStore.load();
+      if (renewed == null) {
+        onSignedOut();
+        return false;
+      }
+      onSession(renewed);
+      return true;
+    } catch (_) {
+      // Cookie dead or gateway unreachable: the user must re-authenticate.
+      await tokenStore.clear();
+      onSignedOut();
+      return false;
+    } finally {
+      _renewing = false;
+    }
+  }
+}
+
+final sessionRecoveryProvider = Provider<SessionRecovery>((ref) {
+  return SessionRecovery(
+    tokenStore: ref.watch(tokenStoreProvider),
+    odooAuth: ref.watch(odooAuthProvider),
+    onSession: (session) => ref
+        .read(serverSessionProvider.notifier)
+        .replace(session),
+    onSignedOut: () =>
+        ref.read(serverSessionProvider.notifier).clear(),
+  );
+});

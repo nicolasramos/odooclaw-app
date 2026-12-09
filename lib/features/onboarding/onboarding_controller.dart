@@ -1,5 +1,6 @@
 
 import 'package:flutter_riverpod/legacy.dart';
+import '../../core/errors.dart';
 import '../../data/models.dart';
 import '../../data/odoo_auth.dart';
 import '../../data/token_store.dart';
@@ -9,9 +10,13 @@ class OnboardingState {
   const OnboardingState({this.isLoading = false, this.error});
 
   final bool isLoading;
-  final String? error;
 
-  OnboardingState copyWith({bool? isLoading, String? error}) => OnboardingState(
+  /// The typed error so the screen can localize it (NRA-6166 round 2 —
+  /// the raw `e.toString()` leaked exception text to the user).
+  final AppError? error;
+
+  OnboardingState copyWith({bool? isLoading, AppError? error}) =>
+      OnboardingState(
         isLoading: isLoading ?? this.isLoading,
         error: error,
       );
@@ -55,7 +60,9 @@ class OnboardingController extends StateNotifier<OnboardingState> {
       state = state.copyWith(isLoading: false);
       return bootstrap;
     } catch (e) {
-      state = OnboardingState(error: e.toString());
+      state = OnboardingState(
+        error: e is AppError ? e : const GenericError(),
+      );
       return null;
     }
   }
