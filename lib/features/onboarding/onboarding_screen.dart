@@ -44,6 +44,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         NotFoundError() => l10n.notFound,
         GatewayError() => l10n.gatewayDown,
         NetworkError() => l10n.noConnection,
+        InsecureUrlError() => l10n.urlHttpsRequired,
         _ => l10n.incompleteResponse,
       };
 

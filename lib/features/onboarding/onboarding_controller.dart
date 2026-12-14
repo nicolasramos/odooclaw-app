@@ -1,6 +1,7 @@
 
 import 'package:flutter_riverpod/legacy.dart';
 import '../../core/errors.dart';
+import '../../core/url_policy.dart';
 import '../../data/models.dart';
 import '../../data/odoo_auth.dart';
 import '../../data/token_store.dart';
@@ -31,12 +32,20 @@ class OnboardingController extends StateNotifier<OnboardingState> {
   final TokenStore tokenStore;
 
   /// Step 1 + 2 + 3. The password is used once and never stored (CA2).
+  ///
+  /// HTTPS-only gate (NRA-6112 round 7, human triage 2026-12-10): a
+  /// non-HTTPS Odoo URL is rejected with [InsecureUrlError] BEFORE any
+  /// network call, so the platform network config can block cleartext.
   Future<BootstrapResult?> login({
     required String odooUrl,
     required String login,
     required String password,
     String? db,
   }) async {
+    if (!isSecureUrl(odooUrl)) {
+      state = OnboardingState(error: const InsecureUrlError());
+      return null;
+    }
     state = state.copyWith(isLoading: true, error: null);
     try {
       final auth = await odooAuth.authenticate(

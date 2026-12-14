@@ -1,23 +1,17 @@
 <?xml version="1.1" encoding="utf-8"?>
 <!--
-  DECISION (NRA-6112 E2E round 3, CA11): the client's Odoo host is
-  learned at RUNTIME (CA1: one build, runtime configuration), so a
-  static per-host <domain-config> is impossible — the platform config
-  can only allow or block cleartext globally.
+  HTTPS-ONLY (NRA-6112 round 7; human triage decision 2026-12-10,
+  standard by Heridia: «Red: HTTPS obligatorio»).
 
-  Cleartext is therefore permitted at the platform level, and the app
-  enforces the host scoping itself:
-    - the embedded Odoo webview navigates ONLY to the exact
-      scheme+host of the URL the user typed at onboarding
-      (lib/core/navigation_allowlist.dart, verified by security review
-      NRA-6165);
-    - the gateway client only talks to the gateway_url returned by the
-      client's own bootstrap.
-  The app never initiates cleartext connections to arbitrary hosts.
+  Cleartext is BLOCKED at the platform level. The app enforces the same
+  policy at onboarding: every user-entered Odoo URL must be
+  https:// with a non-empty host (lib/core/url_policy.dart, gated in
+  OnboardingController.login before any network call), so the
+  runtime-learned host (CA1) can never be reached over cleartext.
 
-  If the client's Odoo serves HTTPS, everything works more securely and
-  this config is simply never exercised for cleartext.
+  The embedded webview only navigates to the stored (HTTPS) Odoo URL
+  and its exact scheme+host (lib/core/navigation_allowlist.dart).
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true"/>
+    <base-config cleartextTrafficPermitted="false"/>
 </network-security-config>

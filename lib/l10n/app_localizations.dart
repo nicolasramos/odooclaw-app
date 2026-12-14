@@ -290,6 +290,12 @@ abstract class AppLocalizations {
   /// **'Enter the URL'**
   String get urlRequired;
 
+  /// No description provided for @urlHttpsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'The Odoo URL must use HTTPS'**
+  String get urlHttpsRequired;
+
   /// No description provided for @userRequired.
   ///
   /// In en, this message translates to:

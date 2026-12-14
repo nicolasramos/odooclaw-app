@@ -20,6 +20,7 @@ or the `.21` staging environment, which is NOT available in this runtime.
 | CA12 | A dictated request ends in the same thread | local | `VoiceService` + chat controller send to the same endpoint |
 | CA13 | A push with the app closed opens the right session | local (parser) | deep-link tests; FCM delivery needs a Firebase project |
 | CA14 | An unconfirmed message is not shown as sent | local | `failed` flag in `ChatMessage`; bubble shows "No enviado" |
+| R7 | HTTPS-only (human triage 2026-12-10) | local | `cleartextTrafficPermitted="false"` (guarded by `https_only_onboarding_test.dart`); onboarding rejects non-HTTPS URLs with `InsecureUrlError` before any network call (`lib/core/url_policy.dart` + `url_policy_test.dart`: http/ftp/scheme-less/malformed rejected, https+port+case accepted, happy path still logs in) |
 
 ## What is NOT claimed
 
@@ -37,7 +38,7 @@ or the `.21` staging environment, which is NOT available in this runtime.
 ## How to reproduce the local tests
 
 ```bash
-flutter test          # 114 tests, all green
-flutter analyze       # clean
+flutter test          # 123 tests, all green
+flutter analyze       # 0 errors/warnings; 7 info lints pre-existing on 8b7b46b (verified in a worktree)
 flutter build apk --debug   # builds for Android (v1 target)
 ```

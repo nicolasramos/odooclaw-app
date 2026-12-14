@@ -44,6 +44,13 @@ class DatabaseMissingError extends AppError {
   const DatabaseMissingError([super.message = 'Falta el nombre de la base de datos']);
 }
 
+/// The typed Odoo URL is not HTTPS (NRA-6112 round 7, human triage
+/// 2026-12-10). Rejected at onboarding BEFORE any network call, so the
+/// platform network config can block cleartext globally.
+class InsecureUrlError extends AppError {
+  const InsecureUrlError([super.message = 'La URL debe usar HTTPS']);
+}
+
 /// Anything else.
 class GenericError extends AppError {
   const GenericError([super.message = 'Error inesperado']);

@@ -107,6 +107,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get urlRequired => 'Introduce la URL';
 
   @override
+  String get urlHttpsRequired => 'La URL de Odoo debe usar HTTPS';
+
+  @override
   String get userRequired => 'Introduce el usuario';
 
   @override
