@@ -1,0 +1,17 @@
+<?xml version="1.1" encoding="utf-8"?>
+<!--
+  HTTPS-ONLY (NRA-6112 round 7; human triage decision 2026-12-10,
+  standard by Heridia: «Red: HTTPS obligatorio»).
+
+  Cleartext is BLOCKED at the platform level. The app enforces the same
+  policy at onboarding: every user-entered Odoo URL must be
+  https:// with a non-empty host (lib/core/url_policy.dart, gated in
+  OnboardingController.login before any network call), so the
+  runtime-learned host (CA1) can never be reached over cleartext.
+
+  The embedded webview only navigates to the stored (HTTPS) Odoo URL
+  and its exact scheme+host (lib/core/navigation_allowlist.dart).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+</network-security-config>
